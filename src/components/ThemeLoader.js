@@ -1,7 +1,7 @@
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import { CustomMaterial } from '@babylonjs/materials/custom/customMaterial';
-import { SerializationHelper } from '@babylonjs/core/Misc/decorators'
+import { SerializationHelper } from '@babylonjs/core/Misc/decorators.serialization'
 import { deepCopy } from '../helpers'
 
 // this is a monkey patch for cloning CustomMaterial in BabylonJS

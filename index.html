@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>dice-box playground</title>
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%232e8555%22/%3E%3C/svg%3E">
+	<style>
+		:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+		body { margin: 0; padding: 16px; background: Canvas; color: CanvasText; }
+		h1 { font-size: 1.1rem; margin: 0 0 8px; }
+		.controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+		.controls button, .controls input { font: inherit; padding: 6px 10px; }
+		.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+		.board { border: 1px solid color-mix(in srgb, CanvasText 25%, transparent); border-radius: 8px; overflow: hidden; }
+		.board header { padding: 6px 10px; font-size: .85rem; display: flex; justify-content: space-between; gap: 8px; }
+		.stage { height: 320px; background: color-mix(in srgb, #2e8555 20%, Canvas); }
+		pre { margin: 0; padding: 6px 10px; font-size: .75rem; max-height: 140px; overflow: auto; white-space: pre-wrap; }
+	</style>
+</head>
+<body>
+	<h1>dice-box playground: A rolls, B mirrors via serialized operations, C joins late via snapshot</h1>
+	<div class="controls">
+		<input id="notation" value="3d6" size="8" aria-label="notation">
+		<button id="roll">roll</button>
+		<button id="add">add</button>
+		<button id="add20">add 1d20</button>
+		<button id="add100">add 1d100</button>
+		<button id="reroll">reroll first</button>
+		<button id="remove">remove first</button>
+		<button id="clear">clear</button>
+		<button id="join">join late (C)</button>
+	</div>
+	<div class="boards">
+		<section class="board"><header><b>A (roller, offscreen)</b><span id="statusA"></span></header><div class="stage" id="boxA"></div><pre id="logA"></pre></section>
+		<section class="board"><header><b>B (mirror, onscreen)</b><span id="statusB"></span></header><div class="stage" id="boxB"></div><pre id="logB"></pre></section>
+		<section class="board"><header><b>C (late joiner)</b><span id="statusC"></span></header><div class="stage" id="boxC"></div><pre id="logC"></pre></section>
+	</div>
+	<script type="module">
+		import DiceBox from '/src/index.js'
+
+		const ARENA = 16 / 9 // every client uses the same arena
+		const network = [] // messages "on the wire" (strings)
+		const results = { A: [], B: [], C: [] }
+		const peers = []
+		const log = (id, text) => {
+			const el = document.getElementById('log' + id)
+			el.textContent = text + '\n' + el.textContent
+		}
+		const summary = (groups) => groups.map(g => `${g.qty}x d${g.sides}: [${g.rolls.map(r => r.value).join(',')}] = ${g.value}`).join(' | ')
+
+		const make = (id, extra = {}) => new DiceBox({
+			container: '#box' + id,
+			assetPath: '/assets/dice-box/',
+			arenaAspect: ARENA,
+			onRollComplete: (r) => { results[id].push(summary(r)); log(id, summary(r)) },
+			onDesync: (info) => log(id, 'DESYNC ' + JSON.stringify(info)),
+			...extra,
+		})
+
+		const A = make('A', {
+			onOperation: (op) => {
+				const wire = DiceBox.encodeOperation(op)
+				network.push(wire)
+				log('A', `sent ${op.type} (${(wire.length / 1024).toFixed(1)} kB)`)
+				peers.forEach(peer => peer.applyOperation(wire))
+			},
+		})
+		const B = make('B', { offscreen: false })
+		await Promise.all([A.init(), B.init()])
+		peers.push(B)
+
+		let C = null
+		const $ = (id) => document.getElementById(id)
+		const notation = () => $('notation').value
+		$('roll').onclick = () => A.roll(notation())
+		$('add').onclick = () => A.add(notation())
+		$('add20').onclick = () => A.add('1d20')
+		$('add100').onclick = () => A.add('1d100')
+		$('reroll').onclick = () => {
+			const first = A.getRollResults()[0]?.rolls[0]
+			if (first) A.reroll([first], { remove: true })
+		}
+		$('remove').onclick = () => {
+			const first = A.getRollResults()[0]?.rolls[0]
+			if (first) A.remove([first])
+		}
+		$('clear').onclick = () => A.clear()
+		$('join').onclick = async () => {
+			if (C) return
+			C = make('C')
+			await C.init()
+			// the host sends its snapshot (serialized) - everything after that comes as operations
+			const snapshot = JSON.stringify(A.getSnapshot())
+			log('C', `snapshot ${(snapshot.length / 1024).toFixed(1)} kB, revision ${A.revision}`)
+			await C.loadSnapshot(snapshot)
+			results.C.push(summary(C.getRollResults()))
+			peers.push(C)
+		}
+
+		setInterval(() => {
+			for (const [id, box] of Object.entries({ A, B, C })) {
+				if (box) $('status' + id).textContent = `rev ${box.revision}`
+			}
+		}, 250)
+
+		// for automated browser tests
+		window.dice = { A, B, get C() { return C }, results, network, DiceBox }
+		window.diceReady = true
+	</script>
+</body>
+</html>

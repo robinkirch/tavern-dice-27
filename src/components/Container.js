@@ -25,16 +25,19 @@ class Container{
 		const { aspect, enableDebugging, enableShadows } = this.config
 		const wallHeight = 30
 
-		this.box = new TransformNode("diceBox");
+		this.box = new TransformNode("diceBox", this.config.scene);
 		let boxMaterial = new ShadowOnlyMaterial('shadowOnly',this.config.scene)
 		boxMaterial.alpha = enableShadows? 1 : 0
 
 
 		if(enableDebugging) {
-			boxMaterial = new StandardMaterial("diceBox_material")
+			boxMaterial.dispose()
+			boxMaterial = new StandardMaterial("diceBox_material", this.config.scene)
 			boxMaterial.alpha = .7
 			boxMaterial.diffuseColor = new Color3(1, 1, 0);
 		}
+
+		this.material = boxMaterial
 
 		// Bottom of the Box
 		const ground = CreateBox("ground",{
@@ -103,6 +106,11 @@ class Container{
 	destroy(){
 		if(this.box) {
 			this.box.dispose()
+			this.box = null
+		}
+		if(this.material) {
+			this.material.dispose()
+			this.material = null
 		}
 	}
 }

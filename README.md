@@ -1,200 +1,144 @@
-# Dice-Box &middot; [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/frankieali/infima-extras/blob/main/LICENSE) [![npm version](https://img.shields.io/npm/v/@3d-dice/dice-box.svg?style=flat)](https://www.npmjs.com/package/@3d-dice/dice-box)
+# Dice-Box (tavern fork) &middot; [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-High performance 3D dice roller module made with [BabylonJS](https://www.babylonjs.com/), [AmmoJS](https://github.com/kripken/ammo.js/) and implemented with [web workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) and [offscreenCanvas](https://doc.babylonjs.com/divingDeeper/scene/offscreenCanvas). Designed to be easy to integrate into your own JavaScript app.
+3D dice roller for the browser, built with [BabylonJS](https://www.babylonjs.com/) 9 and [AmmoJS](https://github.com/kripken/ammo.js/), with rendering and physics in web workers.
 
-![Demo Screenshot](https://github.com/3d-dice/dice-box/blob/main/dice-screenshot.jpg)
+This is a fork of [`@3d-dice/dice-box`](https://github.com/3d-dice/dice-box) by Frank Ali. Version 2 adds:
 
-## Docs
+- **Multiplayer sync:** every roll is a recording that other clients replay frame for frame. Everyone sees the same dice, even when dice already lie on the board.
+- **Board snapshots** for players who join late.
+- **One queue for every board operation**, so rolls coming from the network never overlap.
+- **Mobile support:** sharp rendering on high-dpi screens, automatic resizing, smaller shadow maps on touch devices, and safe handling of background tabs.
+- Current dependencies (Babylon 9, Vite 8), TypeScript types, and many bug fixes (see [docs/OVERHAUL.md](docs/OVERHAUL.md)).
 
-The docs site is available at [fantasticdice.games](https://fantasticdice.games)
+![Demo Screenshot](https://raw.githubusercontent.com/robinkirch/tavern-dice-27/main/dice-screenshot.jpg)
 
-## Demo
-__New demo for version 1.0.11__ <br>
-The latest code running on AWS [Dice Box](https://d3rivgcgaqw1jo.cloudfront.net/index.html)
+The upstream docs at [fantasticdice.games](https://fantasticdice.games) still describe the base API (config, notation, result objects). The changes are listed below.
 
-__New demo for version 1.0.8__ <br>
-Use this module as an ES6 module from [UNPKG CDN](https://unpkg.com/browse/@3d-dice/dice-box@1.0.8/) <br>
-No need to use npm install or serve these files yourself. [Static CDN Demo](https://codesandbox.io/s/dice-es6-module-cdn-lhbs99?file=/src/index.js) <br><br>
-__New demos for version 1.0.5__ <br>
-Try out the kitchen sink demo at https://d3rivgcgaqw1jo.cloudfront.net/index.html <br>
-See the kitchen sink code demo here: https://codesandbox.io/s/3d-dice-demo-v1-0-5-sm4ien <br>
-Here's a simple React Demo for rolling attributes (using 3d6): https://codesandbox.io/s/react-roller-attributes-v1-0-5-65uqhv <br>
-Here's a React Demo with support for advanced dice notation: https://codesandbox.io/s/react-roller-advanced-notation-v1-0-5-rz0nmr
+## Install
 
-Note: Some demos includes other `@3d-dice` modules such as [dice-roller-parser](https://github.com/3d-dice/dice-roller-parser), [dice-ui](https://github.com/3d-dice/dice-ui), and [dice-parser-interface](https://github.com/3d-dice/dice-parser-interface). Advanced dice notation, such as `4d6dl1` or `4d6!r<2`, is supported with these modules
-
-## Quickstart (sort of)
-
-Install the library using:
-
-```
-npm install @3d-dice/dice-box
+```bash
+npm install @robinkirch/dice-box
+npx dice-box-assets            # copies ammo + themes to ./public/assets/dice-box
+# or: npx dice-box-assets static/dice
 ```
 
-When installing the library, the terminal will ask you to identify your destination for static assets. This defaults to `/public/assets` and will timeout after 10 seconds. You can always manually move these files. They can be found in the `@3d-dice/dice-box/src/assets` folder. Copy everything from this folder to your local static assets or public folder.
-
-This is an ES module intended to be part of a build system. To import the module into your project use:
+Unlike 1.x there is no interactive `postinstall` step any more. Run `dice-box-assets` once, or add it to your build scripts.
 
 ```javascript
-import DiceBox from "@3d-dice/dice-box";
-```
+import DiceBox from '@robinkirch/dice-box'
 
-Then create a new instance of the `DiceBox` class. The arguments are first a selector for the target DOM node followed by an object of config options. Be sure to set the path to the assets folder copied earlier. It's the only required config option.
-
-```javascript
-const diceBox = new DiceBox("#dice-box", {
-  assetPath: "/assets/dice-box", // required
-});
-```
-
-Next you initialize the class object then it will be ready to roll some dice. The `init` method is an async method so it can be awaited or followed by a `.then()` method.
-
-```javascript
-diceBox.init().then(() => {
-  diceBox.roll("2d20");
-});
-```
-
-## Usage
-
-Dice-Box can only accept simple dice notations and a modifier such as `2d20` or `2d6+4` It returns a result object once the dice have stopped rolling. For more advanced rolling features you'll want to look at adding [dice-parser-interface](https://github.com/3d-dice/dice-parser-interface) which supports the full [Roll20 Dice Specification](https://help.roll20.net/hc/en-us/articles/360037773133-Dice-Reference#DiceReference-RollTemplates).
-
-### Configuration Options
-See [Configuration Options](https://fantasticdice.games/docs/usage/config#configuration-options) on the docs site
-
-### Common Objects
-
-See [Common Objects](https://fantasticdice.games/docs/usage/objects) on the docs site
-
-### Methods
-See [Methods](https://fantasticdice.games/docs/usage/methods) on the docs site
-
-### Callbacks
-See [Callbacks](https://fantasticdice.games/docs/usage/callbacks) on the docs site
-
-## Other setup options
-
-In my demo project I have it set up as seen below. You probably won't need the `BoxControls` but they're fun to play with. See this demo in Code Sandbox here: https://codesandbox.io/s/3d-dice-demo-v1-0-2-sm4ien
-
-```javascript
-import './style.css'
-import DiceBox from '@3d-dice/dice-box'
-import { DisplayResults, AdvancedRoller, BoxControls } from '@3d-dice/dice-ui'
-
-let Box = new DiceBox("#dice-box",{
-  assetPath: '/assets/dice-box/',
+const box = new DiceBox({
+  container: '#dice-box',          // the canvas fills this element
+  assetPath: '/assets/dice-box/',  // public URL of the copied assets
 })
 
-document.addEventListener("DOMContentLoaded", async() => {
-
-  Box.init().then(() => {
-
-    // create dat.gui controls
-    const Controls = new BoxControls({
-      themes: ["default", "rust", "diceOfRolling", "gemstone"],
-      themeColor: world.config.themeColor,
-      onUpdate: (updates) => {
-        Box.updateConfig(updates);
-      }
-    });
-    Controls.themeSelect.setValue(world.config.theme);
-    Box.onThemeConfigLoaded = (themeData) => {
-      if (themeData.themeColor) {
-        Controls.themeColorPicker.setValue(themeData.themeColor);
-      }
-    };
-
-    // create display overlay
-    const Display = new DisplayResults("#dice-box")
-
-    // create Roller Input
-    const Roller = new AdvancedRoller({
-      target: '#dice-box',
-      onSubmit: (notation) => Box.roll(notation),
-      onClear: () => {
-        Box.clear()
-        Display.clear()
-      },
-      onReroll: (rolls) => {
-        // loop through parsed roll notations and send them to the Box
-        rolls.forEach(roll => Box.add(roll))
-      },
-      onResults: (results) => {
-        Display.showResults(results)
-      }
-    })
-
-    // pass dice rolls to Advanced Roller to handle
-    Box.onRollComplete = (results) => {
-      Roller.handleResults(results)
-    }
-  }) // end Box.init
-}) // end DOMContentLoaded
+await box.init()
+const results = await box.roll('2d20+3')
 ```
 
-```css
-html,
-body {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-}
+Give the container a size. The canvas defaults to `width: 100%; height: 100%`, and your own CSS always wins.
 
-#dice-box {
-  position: relative;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  background-image: url(./assets/woodgrain2.jpg);
-  background-size: cover;
-}
+### Colors
 
-#dice-box canvas {
-  width: 100%;
-  height: 100%;
-}
+Themes with a `color` material (like the bundled `default`) can be tinted per roll or per dice group. Light colors automatically get dark numbers. Colors are part of the recording, so every player sees the same colors.
+
+```javascript
+box.roll([
+  { sides: 6, qty: 2, themeColor: '#c0392b' },
+  { sides: 20, themeColor: '#2471a3' },
+  { sides: 8, themeColor: '#f4d03f' },   // dark numbers
+])
+box.add('1d12', { themeColor: '#7d3c98' })
 ```
 
-## Other Projects
+Themes with a `standard` material (fixed textures) ignore `themeColor`. Different themes can also be mixed per group (`{ sides: 6, theme: 'rust' }`).
 
-### [Dice UI](https://github.com/3d-dice/dice-ui)
-A collection of vanilla UI modules for Dice Box.
+## Multiplayer
 
-Including:
+Each client creates its own box with the **same `arenaAspect`**, so the dice box has the same shape everywhere. Every change to the board (roll/add, remove, clear) is emitted as an *operation*. Broadcast it, and apply incoming operations in the same order on every client.
 
-  1. Advanced Roller Input - a simple form input that allows advanced roll notations
-  2. Dice Picker - clickable dice icons for adding dice to a roll. Good for mobile devices.
-  3. Display Results - shows the roll results in a modal popup
-  4. Box Controls - uses [dat.gui](https://github.com/dataarts/dat.gui) to display configurable dice-box options.
+```javascript
+const box = new DiceBox({
+  container: '#dice-box',
+  assetPath: '/assets/dice-box/',
+  arenaAspect: 16 / 9,                                   // identical on all clients
+  onOperation: (op) => socket.send(DiceBox.encodeOperation(op)),
+  onDesync: (info) => console.warn('board out of sync', info),
+})
+await box.init()
 
-### [Dice Themes](https://github.com/3d-dice/dice-themes)
-A collection of [CC0](https://creativecommons.org/share-your-work/public-domain/cc0/) models and themes you can use with Dice Box.
+socket.onmessage = (msg) => box.applyOperation(msg.data) // queued, duplicates ignored
 
-### [Dice Roller Parser](https://github.com/3d-dice/dice-roller-parser)
-A string parser that returns an object containing the component parts of a dice roll. It supports the full [Roll20 Dice Specification](https://roll20.zendesk.com/hc/en-us/articles/360037773133-Dice-Reference#DiceReference-Roll20DiceSpecification)
+box.roll('3d6')        // simulated locally, the recording goes to everyone else
+```
 
+How it works:
 
-### [Dice Parser Interface](https://github.com/3d-dice/dice-parser-interface)
-Offers a simple interface between `Dice Roller Parser` and `Dice Box`. This module sends string notations to the parser and breaks them down into notations Dice Box can use. Also sends Dice Box results to the parser to generate the final roll results. Will also handle events that trigger rerolls and exploding dice.
+1. The rolling client simulates the whole throw in its physics worker with a fixed time step. This takes about 15 ms for 10 dice.
+2. The result is a recording: transforms at 45 fps, the final resting pose, and the value of every die. `encodeOperation` packs the frames as int16 base64, about 0.85 kB per die per second of motion (typically 2–4 kB per die). The resting pose stays exact.
+3. Every client, including the roller, plays the recording back. Physics engine, frame rate and device no longer matter.
+4. Settled dice stay in every client's physics world as static bodies, so later rolls bounce off them identically.
 
+**Joining late:** an existing client sends a snapshot, and the new client loads it, then applies the operations that follow.
 
-## Plugs
+```javascript
+// host
+peer.send(JSON.stringify(box.getSnapshot()))
+// new player
+await box.loadSnapshot(snapshotString)
+```
 
-### Quest Portal
-Special thanks to the team at [Quest Portal](https://www.questportal.com/) for supporting and assisting with the development of this dice roller. They've been kind enough to supply some license free dice models that I can distribute with this project. In addition to that, they've provided some good feedback and testing while incorporating `@3d-dice/dice-box` into their platform. Sign up for [early access](https://app.questportal.com/signup) at Quest Portal to see what they're cooking up.
+Operations carry `baseRevision` and `id`. Operations already contained in a snapshot are skipped automatically. If two clients change the board at the same moment, their orders can differ. Route operations through a server that assigns the order, and watch `onDesync`.
 
-### Dice So Nice
+### New API
 
-If you're looking for a 3D dice roller that works with [three.js](https://threejs.org/) than I would recommend looking into [Dice So Nice](https://gitlab.com/riccisi/foundryvtt-dice-so-nice/-/tree/master)
+| | |
+|---|---|
+| `onOperation(op)` | every local board change, ready to broadcast |
+| `onRollRecorded(recording)` | only the roll recordings |
+| `applyOperation(op \| string)` | apply a remote operation (queued) |
+| `playRecording(recording \| string)` | play a remote recording (queued) |
+| `getSnapshot()` / `loadSnapshot(s)` | board state for late joiners |
+| `idle()` | resolves when the queue is empty |
+| `revision` | number of applied board operations |
+| `destroy()` | stop workers, remove the canvas |
+| `DiceBox.encodeOperation` / `decodeOperation`, `encodeRecording` / `decodeRecording` | compact transport format |
 
-### Dice of Rolling
+Results now contain a `dieId` that is the same on every client.
 
-My favorite theme for this project has been the Dice of Rolling theme based on the real [Dice of Rolling](https://diceofrolling.com/#dice). Great product and I really enjoy using them in real life.
+### New / changed options
 
-### Owlbear Rodeo
-Another great platform if all you need is an interactive virtual map and dice. [Owlbear Rodeo](https://www.owlbear.rodeo/) has created really amazing tools that work well for any platform. Bring your own character sheets.
+| option | default | |
+|---|---|---|
+| `container` | `null` (body) | css selector |
+| `arenaAspect` | `null` | fixed width/depth ratio of the box. **Required for multiplayer.** `null` follows the canvas (old behaviour). |
+| `devicePixelRatio` | `min(window.devicePixelRatio, maxDevicePixelRatio)` | render resolution |
+| `maxDevicePixelRatio` | `2` | cap for phones with dpr 3+ |
+| `shadowMapSize` | `1024` on touch devices, otherwise `2048` | |
+| `preserveDrawingBuffer` | `false` | `true` if you need `canvas.toDataURL()` |
+| `collisionThreshold` | `0.1` | minimum force for `onCollision` (now throttled per pair) |
+| `clientId` | random | identifies this box in recordings |
+
+`onCollision(a, b, force)` now reports die ids (`dieId`) or box parts (`box_bottom`, `box_wall_north`, …), in sync with the animation on every client.
+
+## Security
+
+- Recordings, operations and snapshots from other players are treated as **untrusted**. Before anything touches internal state or the workers, every field is whitelisted, type checked and bounded: max 300 dice, 60 s of frames per die, finite numbers only, theme names `[A-Za-z0-9_-]`, no `__proto__` ids, cross references checked. The claimed duration is recomputed. Rejected data makes the returned promise reject with a `DiceBoxValidationError`, and the board stays unchanged.
+- Your network layer should still authenticate players and limit message size and rate.
+- Content Security Policy: rendering and physics run in inline workers, so allow `worker-src blob:`. Ammo needs `script-src 'wasm-unsafe-eval'` to compile its wasm.
+
+## Develop
+
+```bash
+npm install
+npm run dev        # playground: index.html with 3 synced boxes (roller, mirror, late joiner)
+npm test           # Node: physics, face values vs Babylon picking, leak check, recording format, input validation
+npm run test:e2e   # browser: sync, snapshot, queue, mobile viewport (uses your installed Chrome)
+npm run build      # dist/ + dist/assets
+```
+
+`node test/settle-stats.mjs` prints statistics on how dice come to rest (durations, tilt, timeouts).
+
+## Credits
+
+Original project and default theme by [Frank Ali](https://github.com/3d-dice/dice-box). Special thanks from the original author to [Quest Portal](https://www.questportal.com/) for license-free dice models. More themes: [3d-dice/dice-themes](https://github.com/3d-dice/dice-themes).

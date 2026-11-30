@@ -11,3 +11,21 @@ public-stash
 notes.txt
 stats.html
 .history
+# AI / agent tooling (local only, never commit)
+CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.md
+.claude/
+.mcp.json
+AGENTS.md
+GEMINI.md
+.gemini/
+.codex/
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.aider*
+.continue/
+.github/copilot-instructions.md
+graphify-out/

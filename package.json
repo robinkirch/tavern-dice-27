@@ -1,10 +1,10 @@
 {
-  "name": "@3d-dice/dice-box",
+  "name": "@robinkirch/dice-box",
   "author": {
-    "name": "Frank Ali"
+    "name": "Robin Wupperfeld"
   },
-  "description": "A 3D environment for rolling game dice",
-  "version": "1.1.4",
+  "description": "3D dice rolling for the browser (BabylonJS + Ammo) with recordable, replayable rolls for multiplayer",
+  "version": "2.0.0",
   "keywords": [
     "3D",
     "dice",
@@ -14,56 +14,63 @@
     "rpg",
     "dnd",
     "d&d",
-    "tabletop"
+    "tabletop",
+    "multiplayer",
+    "babylonjs"
   ],
   "license": "MIT",
-  "homepage": "https://fantasticdice.games/",
+  "homepage": "https://github.com/robinkirch/tavern-dice-27#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/3d-dice/dice-box"
+    "url": "git+https://github.com/robinkirch/tavern-dice-27.git"
   },
   "bugs": {
-    "url": "https://github.com/3d-dice/dice-box/issues"
+    "url": "https://github.com/robinkirch/tavern-dice-27/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "type": "module",
   "files": [
     "dist",
-    "copyAssets.js"
+    "bin",
+    "index.d.ts"
   ],
   "main": "./dist/dice-box.es.js",
-  "files-dev": [
-    "src"
-  ],
-  "main-dev": "./src/index",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "serve": "vite preview",
-    "postinstall": "node copyAssets.js"
+    "preview": "vite preview",
+    "test": "node test/physics.test.mjs && node test/validate.test.mjs",
+    "prepublishOnly": "npm run build",
+    "test:e2e": "node test/e2e.test.mjs"
   },
   "dependencies": {
-    "@babylonjs/core": "5.57.1",
-    "@babylonjs/loaders": "5.57.1",
-    "@babylonjs/materials": "5.57.1",
-    "copy-dir": "^1.3.0",
-    "node-abort-controller": "^3.1.1"
+    "@babylonjs/core": "^9.38.0",
+    "@babylonjs/materials": "^9.38.0"
   },
   "devDependencies": {
-    "rollup-plugin-copy": "^3.5.0",
-    "rollup-plugin-delete": "^2.0.0",
-    "rollup-plugin-visualizer": "^5.12.0",
-    "vite": "^4.5.2"
+    "playwright-core": "^1.65.1",
+    "vite": "^8.4.0"
   },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ]
+  "contributors": [
+    {
+      "name": "Frank Ali (original @3d-dice/dice-box)"
+    }
+  ],
+  "module": "./dist/dice-box.es.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/dice-box.es.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dice-box-assets": "bin/dice-box-assets.js"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

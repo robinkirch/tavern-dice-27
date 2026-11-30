@@ -2,23 +2,43 @@ export function lerp(a, b, alpha) {
   return a * (1 - alpha) + b * alpha;
 }
 
+const getCrypto = () => globalThis.crypto || (typeof window !== 'undefined' ? window.msCrypto : undefined)
+
 /**
- * Create UUIDs 
+ * Create UUIDs - works in window and worker scopes
  * @return {string} Unique UUID
  */
 export const createUUID = () => {
-  return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => {
-    const crypto = window.crypto || window.msCrypto
-    //eslint-disable-next-line
-    return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
-  })
+  const crypto = getCrypto()
+  if (crypto?.randomUUID) return crypto.randomUUID()
+  return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
+    (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
+  )
+}
+
+/** random unsigned 32bit integer from crypto */
+export const randomSeed = () => getCrypto().getRandomValues(new Uint32Array(1))[0]
+
+/**
+ * Seedable PRNG (mulberry32). Returns a function producing floats in [0, 1).
+ * Same seed => same sequence on every JS engine.
+ * @param {number} seed
+ */
+export function createRNG(seed) {
+  let a = seed >>> 0
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
 }
 
 export const recursiveSearch = (obj, searchKey, results = []) => {
 	const r = results;
 	Object.keys(obj).forEach(key => {
 		const value = obj[key];
-		// if(key === searchKey && typeof value !== 'object'){
 		if(key === searchKey){
 			r.push(value);
 		} else if(value && typeof value === 'object'){
@@ -29,61 +49,41 @@ export const recursiveSearch = (obj, searchKey, results = []) => {
 };
 
 /**
- * Debounce functions for better performance
+ * Debounce a function to the next animation frame
  * (c) 2021 Chris Ferdinandi, MIT License, https://gomakethings.com
  * @param  {Function} fn The function to debounce
  */
 export const debounce = (fn) => {
-
-	// Setup a timer
 	let timeout;
-
-	// Return a function to run debounced
 	return function () {
-
-		// Setup the arguments
-		let context = this;
-		let args = arguments;
-
-		// If there's a timer, cancel it
+		const context = this;
+		const args = arguments;
 		if (timeout) {
-			window.cancelAnimationFrame(timeout);
+			cancelAnimationFrame(timeout);
 		}
-
-		// Setup the new requestAnimationFrame()
-		timeout = window.requestAnimationFrame(function () {
+		timeout = requestAnimationFrame(function () {
 			fn.apply(context, args);
 		});
 	};
 }
 
 /**
- * Function Queue - ensures async function calls are triggered in the order they are queued
- * By David Adler (david_adler) @ https://stackoverflow.com/questions/53540348/js-async-await-tasks-queue
- * @param  {object} opts Option to dedupe concurrent executions
- * @return {object} returns object with "push" function, "queue" array, and "flush" function
+ * Serial task queue. Each pushed task starts after the previous one settled (resolved or rejected).
+ * push() returns the promise of that specific task.
  */
-export const createAsyncQueue = (opts = { dedupe: false }) => {
-  const { dedupe } = opts
-  let queue = []
-  let running
-  const push = task => {
-    if (dedupe) queue = []
-    queue.push(task)
-    if (!running) running = start()
-    return running.finally(() => {
-      running = undefined
-    })
-  }
-  const start = async () => {
-    const res = []
-    while (queue.length) {
-      const item = queue.shift()
-      res.push(await item())
-    }
-    return res
-  }
-  return { push, queue, flush: () => running || Promise.resolve([]) }
+export const createSerialQueue = () => {
+	let tail = Promise.resolve()
+	let pending = 0
+	return {
+		push(task) {
+			pending++
+			const run = tail.then(() => task())
+			tail = run.catch(() => {}).finally(() => { pending-- })
+			return run
+		},
+		get size() { return pending },
+		idle() { return tail },
+	}
 }
 
 // deep copy objects and break references to original object
@@ -98,25 +98,28 @@ export const sleeper = (ms) => {
 export class Random {
   /**
    * Generate a random number between 0 (inclusive) and 1 (exclusive).
-   * A drop in replacement for Math.random()
    * @return {number}
    */
   static value() {
-    const crypto = window.crypto || window.msCrypto;
     const buffer = new Uint32Array(1);
-    const int = crypto.getRandomValues(buffer)[0];
-
-    return int / 2**32
+    return getCrypto().getRandomValues(buffer)[0] / 2**32
   }
   /**
-   * Generate a very good random number between min (inclusive) and max (exclusive) by using crypto.getRandomValues() twice.
+   * Unbiased random integer between min and max (both inclusive) using rejection sampling.
    * @param  {number} min
    * @param  {number} max
    * @return {number}
    */
   static range(min, max) {
-    // return Math.floor(this.value() * (max - min) + min); // plain random
-    return (Math.floor(Math.pow(10,14)*this.value()*this.value())%(max-min+1))+min // super random!
+    const span = max - min + 1
+    if (span <= 0) return min
+    const limit = Math.floor(2**32 / span) * span
+    const buffer = new Uint32Array(1)
+    let x
+    do {
+      x = getCrypto().getRandomValues(buffer)[0]
+    } while (x >= limit)
+    return min + (x % span)
   }
 }
 
@@ -139,7 +142,6 @@ export const hexToRGB = hex => {
     val.a = (h & 0x000000ff)
   }
   return val
-
 };
 
 export const RGBToHSB = (r, g, b) => {
@@ -160,8 +162,8 @@ export const hexToHSB = (hex) => {
 
 export function webgl_support () {
   try {
-    const canvas = document.createElement('canvas'); 
-    return !!window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+    const canvas = document.createElement('canvas');
+    return !!window.WebGLRenderingContext && !!(canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
   } catch(e) {
     return false;
   }
