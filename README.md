@@ -1,4 +1,8 @@
-# Dice-Box (tavern fork) &middot; [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+# Dice-Box (tavern fork)
+
+[![npm](https://img.shields.io/npm/v/@robinkirch/dice-box.svg)](https://www.npmjs.com/package/@robinkirch/dice-box)
+[![types](https://img.shields.io/npm/types/@robinkirch/dice-box.svg)](./index.d.ts)
+[![license](https://img.shields.io/npm/l/@robinkirch/dice-box.svg)](./LICENSE)
 
 3D dice roller for the browser, built with [BabylonJS](https://www.babylonjs.com/) 9 and [AmmoJS](https://github.com/kripken/ammo.js/), with rendering and physics in web workers.
 
@@ -52,6 +56,19 @@ box.add('1d12', { themeColor: '#7d3c98' })
 ```
 
 Themes with a `standard` material (fixed textures) ignore `themeColor`. Different themes can also be mixed per group (`{ sides: 6, theme: 'rust' }`).
+
+## Migrating from `@3d-dice/dice-box` 1.x
+
+| 1.x | 2.x |
+|---|---|
+| `npm install @3d-dice/dice-box` | `npm install @robinkirch/dice-box` |
+| interactive `postinstall` copies the assets | run `npx dice-box-assets [target]` yourself |
+| `import DiceBox from '@3d-dice/dice-box'` | `import DiceBox from '@robinkirch/dice-box'` |
+| no cleanup | call `box.destroy()` when the component unmounts (React StrictMode) |
+| `onCollision` reported raw physics ids | reports `dieId`s and box parts (`box_bottom`, `box_wall_north`, …) |
+| d100 `00` + `0` was ambiguous | standard convention: `00` + `0` = 100 |
+
+The rest of the config, the notation and the result objects stay compatible. Results additionally contain a `dieId`.
 
 ## Multiplayer
 
